@@ -1,0 +1,387 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Python 의존성 지도</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11151e;color:#edf0fa;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color-scheme:dark}main{max-width:1540px;margin:auto;padding:clamp(4px,1vw,14px) 2px 8px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.035em}h2{font-size:19px}h3{font-size:15px}header,.head,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:22px}header p,.muted,label{color:#b2bdcf}.mark{display:block;line-height:0;flex:none}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:14px}.panel{border:1px solid #394151;background:#191f2a;border-radius:14px;overflow:hidden}.head{padding:16px 18px;justify-content:space-between;border-bottom:1px solid #394151}.tools{padding:14px 18px;background:#202736;gap:9px}.tools select{min-width:0;max-width:100%;flex:1}select,button,input{font:inherit;color:inherit;background:#262f40;border:1px solid #596478;border-radius:6px;padding:6px 10px}button,select{cursor:pointer}:focus-visible{outline:3px solid #c2bcff;outline-offset:2px}button:hover{background:#394159}#canvas{width:100%;height:clamp(320px,30vw,435px);display:block;background:#151a25}.foot{padding:11px 18px;font-size:13px;border-top:1px solid #394151;color:#bdc6d7}.ins{padding:18px}.file{font-family:ui-monospace,Menlo,monospace;font-weight:600;overflow-wrap:anywhere}.sel{color:#d2caff}.row{border-top:1px solid #353e50;padding:12px 0}.row code{color:#bfccde;display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,Menlo,monospace}.list{max-height:440px;overflow:auto}.tabs{display:flex;gap:4px;margin:16px 0;flex-wrap:wrap}.tabs button{background:transparent;border-color:transparent;color:#bec7d8}.tabs [aria-pressed=true]{background:#34334e;border-color:#8981c1;color:white}.node{cursor:pointer}.node:focus{outline:none}.node:focus rect{stroke:white;stroke-width:3}.warn{color:#ffd4a5}details{margin-top:15px;padding:12px 16px;border:1px solid #485060;border-radius:8px}summary{cursor:pointer}small{font-size:13px}.empty{color:#b3becf;padding:14px 0}.stats{font-variant-numeric:tabular-nums} @media(max-width:760px){.layout{grid-template-columns:1fr}.ins{min-height:220px}#canvas{height:315px}.head,.tools,.ins{padding:12px}.stats{font-size:13px}}
+.graphbar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;gap:8px;color:#b0bed2;font-size:12px;background:#151a25}.graphbar button{font-size:13px;margin-left:4px}.tools [aria-pressed=true]{background:#48416a;border-color:#aaa1e6}button:active{transform:translateY(1px)} .list .row{padding:14px 0}.list .row code{padding-top:4px}.ins h2{margin:6px 0 3px}.ins>.muted{font-size:13px}.panel.ins{padding:20px}.tabs{border-bottom:1px solid #394151;padding-bottom:9px}.head h1{line-height:1.2}
+.stats{display:flex;gap:0;border:1px solid #3c4557;border-radius:8px;background:#1a202b;align-items:center}.stats span{display:flex;gap:8px;align-items:center;padding:7px 12px}.stats span+span{border-left:1px solid #3c4557}.stats small{color:#bdc6d9}.stats strong{font:600 15px/1.2 ui-monospace,Menlo,monospace;color:#eceafa}
+#canvas{background-color:#151a25;background-image:radial-gradient(#2a3242 1px,transparent 1px);background-size:19px 19px}
+#graph{position:relative;overflow:hidden}#labels{position:absolute;inset:0;pointer-events:none}.graph-label{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;border:0;padding:1px 3px;background:#151a25;color:#e1e5f3;font:13px/1.25 Menlo,Consolas,monospace}.graph-label.selected{color:#d3c9ff}@media(max-width:540px){.graph-label{font-size:11px}}
+.inspecthead{display:flex;align-items:center;gap:12px}.fileicon{display:grid;place-items:center;flex:none;background:#33304b;border:1px solid #655e88;border-radius:9px;width:40px;height:44px;color:#d4caff;font:600 14px Menlo,monospace}
+.inspecthead h2{margin:1px 0}.inspecthead>div{min-width:0}#impact{margin:17px 0 0;font-size:17px;font-weight:600}.jump{border:0;padding:0;color:#d6d1ff;background:transparent;text-align:left}.jump:hover{background:transparent;text-decoration:underline}.row code{line-height:1.65}.foot{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.legend{display:inline-flex;align-items:center;gap:6px}.legend i{width:9px;height:9px;border-radius:50%;background:#b6a9ff}.cyc i{border:2px solid #f2b87b;background:transparent}.direction{margin-left:auto}.inspecthead small{font-size:12px}.tabs button{padding:6px 8px}.list .row:first-child{border-top:0}
+@media(max-width:760px){header{margin-bottom:14px}.stats span{padding:5px 8px}.stats small{font-size:12px}.direction{margin:0}.layout{gap:10px}.foot{gap:8px}.tools{flex-wrap:nowrap}.tools label{white-space:nowrap}.tools button{white-space:nowrap}}
+#prev{margin-left:auto;font-size:12px;padding:4px 7px}#prev:disabled{visibility:hidden}.kw{color:#c5adfb}.inspecthead h2:focus{outline:none}.jump:hover:after{content:' →'}.jump:focus-visible{outline-offset:3px}.graphbar button,.jump,.tabs button{min-height:30px}#syntaxFilter{margin-bottom:10px;font-size:13px}#syntaxFilter select{font-size:13px;padding:3px 6px}.list{scrollbar-color:#59627b #1c222e}.node{touch-action:manipulation}.ins p.warn{font-size:13px;overflow-wrap:anywhere}
+.embedded .mark{display:none}.embedded header{margin:2px 0 14px}.embedded #workspaceTitle{font-size:23px;letter-spacing:-.025em}.embedded .stats{border:0;background:transparent}.embedded .stats span{padding:3px 9px}.embedded #project:empty{display:none}
+@media(min-width:761px){.ins{align-self:stretch}.list{max-height:clamp(270px,26vw,395px);padding-right:4px}} ::selection{background:#645494;color:#fff}.jump,.tabs button{line-height:1.45}.tabs button:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #d6cbff;outline-offset:2px}
+.test-controls{display:grid;gap:6px;margin:12px 0;font-size:13px}.test-controls select,.test-controls input{min-width:0;width:100%}#ruleForm{display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:12px 0}#ruleForm label{display:grid;gap:4px;max-width:100%}#ruleForm select{max-width:100%}#rules>p,#issues details>p{margin-top:8px}.diff{background:#131925;padding:12px;border:1px solid #445064;border-radius:6px;overflow:auto;color:#e7eaf7}#graph.moving,#graph.moving *{cursor:grabbing!important}.graphbar>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}.graphbar button:disabled{opacity:.45;cursor:default}.test-count{padding:7px 0;color:#ddd5ff}
+.test-result h3{font-size:16px;overflow-wrap:anywhere}
+.test-result .test-evidence{font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.test-result details{margin-top:8px;padding:0;border:0}
+.test-result summary{font-size:13px;color:#d6cef5}
+.test-result .test-id{white-space:normal;overflow-wrap:anywhere;margin-top:4px}
+.test-note{margin-top:10px;padding:10px 0 0;border-top:1px solid #394151;font-size:13px}
+</style>
+<main><header><div class="head" style="border:0;padding:0"><span class="mark" aria-hidden="true">__LOGO__</span><h1 id="workspaceTitle">Python 의존성 지도</h1></div><div class="stats" id="stats"></div></header>
+<div class="layout"><section class="panel"><div class="head"><h2>파일 관계</h2><small class="muted" id="project"></small></div><div class="tools"><label for="pick">파일 선택</label><select id="pick"></select><button id="near" aria-pressed="false">관련 파일만</button></div><div id="graph"><div id="canvas" role="group" aria-label="파일 의존성 그래프"></div><div id="labels" aria-label="파일 이름표"></div></div><div class="graphbar"><span id="visible"></span><div><button id="minus" aria-label="그래프 축소">−</button><button id="plus" aria-label="그래프 확대">＋</button><button id="reset">화면 맞춤</button><button id="resetNodes" disabled>배치 초기화</button></div></div><div class="foot"><span>파일 원을 눌러 선택하거나, 끌어서 위치를 바꿀 수 있습니다.</span><span class="legend"><i></i>선택 파일</span><span id="cycleLegend" class="legend cyc"><i></i>순환 참여</span><span class="direction">가져오는 파일 → 가져온 파일</span></div></section>
+<section class="panel ins"><div class="inspecthead"><span class="fileicon" aria-hidden="true">.py</span><div><small class="muted">선택한 파일</small><h2 class="file sel" id="selected" tabindex="-1"></h2></div><button id="prev" disabled aria-label="이전에 선택한 파일" title="이전에 선택한 파일">이전</button></div><p id="impact"></p><div class="tabs" id="tabs"></div><div id="syntaxFilter" hidden><label for="syntaxKind">구문 종류</label> <select id="syntaxKind"><option value="all">전체</option><option value="def">함수·클래스</option><option value="import">import</option></select></div><div class="list" id="list" aria-live="polite"></div></section></div><details id="rules"><summary>의존성 규칙 검사</summary>
+<p class="muted">출발 파일에서 금지 대상에 이르는 직접·간접 import를 확인합니다.</p>
+<form id="ruleForm"><label>출발 파일<select id="ruleFrom"></select></label>
+<label>가져오면 안 되는 파일<select id="ruleTo"></select></label>
+<button id="ruleRun">규칙 검사</button></form>
+<div id="ruleResult" aria-live="polite"></div></details><div id="issues"></div></main>
+<script>__PLOTLY__</script><script id="payload" type="application/json">__PAYLOAD__</script><script>
+"use strict";const D=JSON.parse(document.querySelector('#payload').textContent), $=s=>document.getElementById(s);
+let selected=D.initial,tab=D.testLine?3:0,near=D.edges.length>30;
+function el(tag,txt,cl){let n=document.createElement(tag);n.textContent=txt;if(cl)n.className=cl;return n}
+const names=Object.keys(D.nodes), edges=D.edges, cycles=new Set(D.groups.flat());
+for(const [label,count] of [['파일',names.length],['내부 관계',edges.length],['순환 그룹',D.groups.length]]){
+    const item=el('span','');item.append(el('small',label),el('strong',String(count)));$('stats').append(item);
+}
+$('project').textContent=D.title;
+$('cycleLegend').style.display=D.groups.length?'inline-flex':'none';
+if(window.self!==window.top){
+    document.body.classList.add('embedded');
+    $('workspaceTitle').textContent=D.title;
+    $('project').textContent='';
+}
+const edgeIndex=new Set(edges.map(e=>JSON.stringify([e.a,e.b])));
+for(let n of names)$('pick').add(new Option(n,n));
+const history=[], moved=new Map();
+let seedTestLine=D.testLine;
+function choose(n,remember=true){
+    if(remember&&selected!==n)history.push(selected);
+    selected=n;$('prev').disabled=!history.length;$('pick').value=n;
+    draw();inspect();
+}
+$('prev').onclick=()=>{if(history.length)choose(history.pop(),false)};
+$('syntaxKind').onchange=inspect;
+$('pick').onchange=e=>choose(e.target.value);
+function draw(){
+    const connected=new Set([selected]);
+    for(const e of edges)if(e.a===selected||e.b===selected){connected.add(e.a);connected.add(e.b)}
+    const shown=names.filter(n=>!near||connected.has(n));
+    const start=names.length>14 && near;
+    let pos=D.positions;
+    if(start){
+        pos={[selected]:[0,0]};
+        const others=shown.filter(n=>n!==selected);
+        others.forEach((n,i)=>{const a=2*Math.PI*i/others.length;pos[n]=[Math.cos(a),Math.sin(a)]});
+    }
+    pos={...pos,...Object.fromEntries(moved)};
+    const idx=new Set(shown), annotations=[], shapes=[];
+    const panel=$('canvas'), width=panel.clientWidth||640, height=panel.clientHeight||380;
+    const xs=shown.map(n=>pos[n][0]),ys=shown.map(n=>pos[n][1]);
+    const axis={visible:false,zeroline:false,showgrid:false,range:[-1.32,1.32]};
+    for(const e of edges){
+        if(!idx.has(e.a)||!idx.has(e.b))continue;
+        const [x,y]=pos[e.a],[u,v]=pos[e.b];
+        const active=e.a===selected||e.b===selected;
+        const cyclic=D.groups.some(g=>g.includes(e.a)&&g.includes(e.b));
+        const color=cyclic?'#f2b87b':active?'#ada1ff':'#586478';
+        if(e.a===e.b){
+            shapes.push({type:'circle',x0:x-.11,x1:x+.11,y0:y,y1:y+.24,line:{color,width:2}});continue;
+        }
+        const both=edgeIndex.has(JSON.stringify([e.b,e.a]));
+        const dx=u-x,dy=v-y,len=Math.hypot(dx,dy)||1;
+        const offset=both?.045:0;
+        annotations.push({xref:'x',yref:'y',axref:'x',ayref:'y',ax:x-dy*offset/len,ay:y+dx*offset/len,
+            x:u-dy*offset/len,y:v+dx*offset/len,text:'',showarrow:true,arrowhead:3,
+            arrowsize:1.0,arrowwidth:active?2.2:1.3,arrowcolor:color,standoff:12,startstandoff:11});
+    }
+    const trace={type:'scatter',mode:'markers',x:xs,y:ys,customdata:shown,
+        marker:{size:shown.map(n=>n===selected?23:connected.has(n)?16:11),
+            color:shown.map(n=>n===selected?'#b6a9ff':connected.has(n)?'#8e99b4':'#4c5771'),
+            line:{color:shown.map(n=>cycles.has(n)?'#ffbf7e':n===selected?'#f3edff':'#b1bbcb'),width:shown.map(n=>n===selected||cycles.has(n)?3:1)}},
+        hovertext:shown.map(esc),hovertemplate:'%{hovertext}<extra></extra>'};
+    const layout={height,width,autosize:true,margin:{t:30,b:30,l:4,r:4},
+        paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',dragmode:'pan',hovermode:'closest',showlegend:false,
+        xaxis:{...axis},yaxis:{...axis},shapes,annotations,uirevision:near?'near-'+selected:'all'};
+    Plotly.react(panel,[trace],layout,{displayModeBar:false,scrollZoom:false,responsive:true,displaylogo:false}).then(positionLabels);
+    if(!panel.dataset.bound){panel.on('plotly_afterplot',positionLabels);panel.on('plotly_click',ev=>{const n=ev.points[0]?.customdata;if(names.includes(n))choose(n);if(window.innerWidth<=760)document.querySelector('.ins').scrollIntoView({block:'start'})});panel.dataset.bound='1'}
+    $('near').setAttribute('aria-pressed',near);$('visible').textContent=shown.length+'개 파일 표시';
+}
+const canvas=$('canvas'), graphPanel=$('graph'), labels=$('labels');
+const fileLabels=new Map();
+function nodeCenter(index,marker,box){
+    if(marker){
+        const bounds=marker.getBoundingClientRect();
+        return [bounds.x+bounds.width/2-box.x,bounds.y+bounds.height/2-box.y];
+    }
+    const trace=canvas.data[0], {xaxis,yaxis}=canvas._fullLayout;
+    return [xaxis._offset+xaxis.d2p(trace.x[index]),yaxis._offset+yaxis.d2p(trace.y[index])];
+}
+function positionLabels(){
+    if(!canvas.data?.length)return;
+    const box=canvas.getBoundingClientRect(), markers=canvas.querySelectorAll('.scatterlayer .point');
+    const trace=canvas.data[0];
+    const nodes=trace.customdata.map((_,i)=>{
+        const [x,y]=nodeCenter(i,markers[i],box);
+        return {x,y,r:trace.marker.size[i]/2+3};
+    });
+    const visible=new Set([selected,...(nodes.length<=18?trace.customdata:[])]);
+    const placed=[];
+    for(const [name,label] of fileLabels)if(!visible.has(name)){label.remove();fileLabels.delete(name)}
+    for(const name of visible){
+        const index=trace.customdata.indexOf(name);
+        if(index<0)continue;
+        let label=fileLabels.get(name);
+        if(!label){
+            const base=name.split('/').pop();
+            label=el('span',base.length>28?base.slice(0,25)+'…':base,'graph-label');
+            label.dataset.file=name;
+            fileLabels.set(name,label);labels.append(label);
+        }
+        const {x,y,r}=nodes[index];
+        const [initialX,initialY]=D.positions[name];
+        const preferred=initialX>.62?'left':initialX<-.62?'right':initialY>.78?'below':'above';
+        label.classList.toggle('selected',name===selected);
+        const w=label.offsetWidth,h=label.offsetHeight;
+        const directions={
+            above:[x-w/2,y-r-h-4], below:[x-w/2,y+r+4],
+            left:[x-r-w-4,y-h/2], right:[x+r+4,y-h/2],
+        };
+        const position=[preferred,...Object.keys(directions).filter(d=>d!==preferred)].find(direction=>{
+            const [left,top]=directions[direction],right=left+w,bottom=top+h;
+            return left>=0&&top>=0&&right<=box.width&&bottom<=box.height
+                && nodes.every(n=>{
+                    const dx=Math.max(left-n.x,n.x-right,0),dy=Math.max(top-n.y,n.y-bottom,0);
+                    return dx*dx+dy*dy>n.r*n.r;
+                })
+                && placed.every(p=>left>=p.right||right<=p.left||top>=p.bottom||bottom<=p.top);
+        });
+        // Dense layouts retain the full filename in the node hover and file picker.
+        label.style.visibility=position?'visible':'hidden';
+        if(position){
+            const [left,top]=directions[position];
+            placed.push({left,top,right:left+w,bottom:top+h});
+            label.style.left=left+w/2+'px';label.style.top=top+h/2+'px';
+        }
+    }
+}
+
+let drag=null, pendingFrame=0, panPointer=null;
+function syncPan(){
+    if(panPointer===null)return;
+    positionLabels();
+    requestAnimationFrame(syncPan);
+}
+function stopPan(event){
+    if(event&&event.pointerId!==panPointer)return;
+    panPointer=null;
+    requestAnimationFrame(positionLabels);
+}
+for(const kind of ['pointerup','pointercancel'])window.addEventListener(kind,stopPan,true);
+window.addEventListener('blur',()=>stopPan());
+graphPanel.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary||!canvas.data)return;
+    const markers=canvas.querySelectorAll('.scatterlayer .point');
+    const hit=[...markers].findIndex(marker=>{
+        const box=marker.getBoundingClientRect();
+        return Math.hypot(event.clientX-box.x-box.width/2,event.clientY-box.y-box.height/2)
+            <= Math.max(box.width/2,8)+4;
+    });
+    if(hit<0){
+        if(panPointer===null){
+            panPointer=event.pointerId;
+            requestAnimationFrame(syncPan);
+        }
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const box=canvas.getBoundingClientRect();
+    const [x,y]=nodeCenter(hit,markers[hit],box);
+    drag={name:canvas.data[0].customdata[hit],x:event.clientX,y:event.clientY,id:event.pointerId,
+        grabX:event.clientX-box.x-x,grabY:event.clientY-box.y-y,changed:false};
+    graphPanel.setPointerCapture(event.pointerId);
+},{capture:true});
+graphPanel.addEventListener('pointermove',event=>{
+    if(!drag||event.pointerId!==drag.id)return;
+    if(!drag.changed&&Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)return;
+    drag.changed=true;
+    graphPanel.classList.add('moving');
+    const box=canvas.getBoundingClientRect();
+    const {xaxis,yaxis}=canvas._fullLayout;
+    const inside=(pixel,axis)=>axis.p2d(Math.max(12,Math.min(axis._length-12,pixel-axis._offset)));
+    moved.set(drag.name,[inside(event.clientX-box.x-drag.grabX,xaxis),inside(event.clientY-box.y-drag.grabY,yaxis)]);
+    $('resetNodes').disabled=false;
+    if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;draw()});
+});
+function endDrag(event){
+    if(!drag||event.pointerId!==drag.id)return;
+    const completed=drag;drag=null;
+    graphPanel.classList.remove('moving');
+    if(event.type==='pointerup'&&!completed.changed){
+        choose(completed.name);
+        if(window.innerWidth<=760)document.querySelector('.ins').scrollIntoView({block:'start'});
+    }
+}
+for(const kind of ['pointerup','pointercancel','lostpointercapture'])graphPanel.addEventListener(kind,endDrag);
+$('resetNodes').onclick=()=>{moved.clear();$('resetNodes').disabled=true;draw()};
+function esc(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function zoom(factor){
+    const layout=$('canvas').layout, update={};
+    for(const key of ['xaxis','yaxis']){
+        const [l,h]=layout[key].range,m=(l+h)/2,r=Math.max(.08,Math.min(5,(h-l)*factor/2));update[key+'.range']=[m-r,m+r]
+    }
+    Plotly.relayout($('canvas'),update);
+}
+$('near').onclick=()=>{near=!near;draw()};$('plus').onclick=()=>zoom(.76);$('minus').onclick=()=>zoom(1.32);
+$('reset').onclick=()=>Plotly.relayout($('canvas'),{'xaxis.range':[-1.32,1.32],'yaxis.range':[-1.32,1.32]});
+function appendCode(parent,value){
+    const code=el('code','');
+    for(const token of value.split(/(\b(?:from|import|as|def|class|async)\b)/g)){
+        if(['from','import','as','def','class','async'].includes(token))code.append(el('span',token,'kw'));
+        else code.append(document.createTextNode(token));
+    }
+    parent.append(code);
+}
+function inspect(){
+    const info=D.nodes[selected], affected=D.impact[selected];
+    const incoming=edges.filter(e=>e.b===selected),outgoing=edges.filter(e=>e.a===selected);
+    $('selected').textContent=selected;
+    $('impact').textContent='변경 시 확인할 파일 '+affected.length+'개';
+    $('tabs').replaceChildren();
+    ['의존 파일','가져온 파일','구문','추천 테스트'].forEach((s,i)=>{
+        const b=el('button',s);
+        b.setAttribute('aria-pressed',i===tab);
+        b.onclick=()=>{tab=i;inspect();$('tabs').children[i].focus()};
+        $('tabs').append(b);
+    });
+    $('syntaxFilter').hidden=tab!==2;
+    const list=$('list');list.replaceChildren();
+    function row(label,code,target){
+        const r=el('div','','row');
+        if(target&&target!==selected){
+            const jump=el('button',label,'jump file');jump.title=target+' 자세히 보기';
+            jump.onclick=()=>{choose(target);$('selected').focus()};
+            r.append(jump);
+        }else r.append(el('div',label,'file'));
+        appendCode(r,code);list.append(r);
+    }
+    if(info.error)list.append(el('p','이 파일의 구문을 해석할 수 없습니다. '+info.error,'warn'));
+    if(tab===3){
+        const record=D.tests[selected];
+        if(!record){list.append(el('p','이 파일과 일치하는 테스트 실행 기록이 없습니다.','empty'));return}
+        const note=el('p','과거 실행 기록에 기반한 추천입니다. 변경 후 실패를 잡는다는 보장은 없으니 전체 테스트도 실행하세요.','muted test-note');
+        const label=el('label','확인할 함수 또는 줄');label.htmlFor='testScope';
+        const scope=el('select','');scope.id='testScope';
+        scope.add(new Option('파일 전체','all'));
+        for(const [start,end,name] of record.functions)scope.add(new Option(name+' · '+start+'–'+end+'행',start+':'+end));
+        scope.add(new Option('특정 줄','line'));
+        const line=el('input','');line.type='number';line.min=1;line.value=1;line.hidden=true;line.setAttribute('aria-label','수정한 줄 번호');
+        const controls=el('div','','test-controls');controls.append(label,scope,line);
+        const result=el('div','');list.append(controls,result,note);
+        function recommend(){
+            result.replaceChildren();line.hidden=scope.value!=='line';
+            const [start,end]=scope.value==='all'?[1,Infinity]:scope.value==='line'?[+line.value,+line.value]:scope.value.split(':').map(Number);
+            const matches=new Map();
+            for(const [key,names] of Object.entries(record.lines)){
+                const n=+key;if(n<start||n>end)continue;
+                for(const name of names){if(!matches.has(name))matches.set(name,[]);matches.get(name).push(n)}
+            }
+            if(!matches.size){
+                result.append(el('p','이 범위를 실행한 테스트가 기록되지 않았습니다.','empty'));
+                return;
+            }
+            result.append(el('h3','추천 테스트 '+matches.size+'개','test-count'));
+            for(const [name,lines] of [...matches].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))){
+                const method=name.split('.').at(-1);
+                const title=name==='test_simulate.EvacuationBehavior.test_waits_before_departure_and_while_turning'
+                    ? '출발·회전 대기 검사' : method.replace(/^test_/,'').replaceAll('_',' ').trim()||method;
+                const row=el('div','','row test-result');
+                const evidence='실행 근거 · '+selected+' '+lines.slice(0,8).join(', ')+'행'+
+                    (lines.length>8?' 외 '+(lines.length-8)+'개':'');
+                row.append(el('h3',title),el('p',evidence,'muted test-evidence'));
+                const details=document.createElement('details'), id=el('code','','test-id');
+                for(const segment of name.split(/(?<=[._])/)){
+                    id.append(document.createTextNode(segment),document.createElement('wbr'));
+                }
+                details.append(el('summary','테스트 ID 보기'),id);
+                row.append(details);result.append(row);
+            }
+        }
+        if(seedTestLine&&selected===D.initial){
+            scope.value='line';line.value=seedTestLine;seedTestLine=null;
+        }
+        scope.onchange=line.oninput=recommend;recommend();return;
+    }
+    if(tab===2){
+        const kinds={ClassDef:'클래스',FunctionDef:'함수',AsyncFunctionDef:'비동기 함수',import:'import'};
+        const items=[...info.symbols,...info.imports.map(([l,s])=>[l,'import',s])].sort((a,b)=>a[0]-b[0]);
+        const kind=$('syntaxKind').value;
+        for(const [line,type,code] of items){
+            if(kind==='all'||(kind==='import')===(type==='import'))row(line+'행 · '+kinds[type],code);
+        }
+    }else{
+        for(const e of tab===0?incoming:outgoing){
+            for(const [line,statement] of e.lines){
+                const label=tab===0?e.a+':'+line:e.b+'  ← '+selected+':'+line;
+                row(label,statement,tab===0?e.a:e.b);
+            }
+        }
+        if(tab===0){
+            const indirect=affected.filter(n=>!incoming.some(e=>e.a===n));
+            for(const n of indirect)row(n,'간접 의존 · '+D.paths[selected][n].join(' → '),n);
+        }
+    }
+    if(!list.children.length){
+        list.append(el('p',['이 파일을 가져오는 내부 파일이 없습니다.','이 파일에서 가져오는 내부 파일이 없습니다.','선택한 종류에 해당하는 구문이 없습니다.'][tab],'empty'));
+    }
+}
+for(const [i,group] of D.groups.entries()){
+    const details=document.createElement('details');
+    details.append(el('summary','순환 그룹 · '+group.join(', '),'warn'),
+        el('p','다음 import 경로를 따라 출발 파일로 돌아옵니다. 실제 오류 발생 여부는 실행 순서에 따라 달라집니다.'));
+    for(const [a,b] of D.witnesses[i]){
+        const edge=edges.find(e=>e.a===a&&e.b===b), [ln,code]=edge.lines[0];
+        const r=el('div','','row'), jump=el('button',a+':'+ln+' → '+b,'jump file');
+        jump.onclick=()=>{tab=1;choose(a);$('selected').focus()};r.append(jump);appendCode(r,code);details.append(r);
+    }
+    $('issues').append(details);
+}
+for(const [n,v] of Object.entries(D.nodes))if(v.error)$('issues').append(el('p',n+' 분석 제외 · '+v.error,'warn'));
+function showEdge(parent,a,b){
+    const edge=edges.find(e=>e.a===a&&e.b===b);
+    for(const [line,code] of edge.lines){
+        const row=el('div','','row'), jump=el('button',a+':'+line+' → '+b,'jump file');
+        jump.onclick=()=>{tab=1;choose(a);$('selected').focus()};
+        row.append(jump);appendCode(row,code);parent.append(row);
+    }
+}
+for(const n of names){
+    for(const id of ['ruleFrom','ruleTo'])$(id).add(new Option(n,n));
+}
+$('ruleRun').disabled=names.length<2;
+if(names.length>1)$('ruleTo').selectedIndex=1;
+$('ruleForm').onsubmit=e=>{
+    e.preventDefault();
+    const a=$('ruleFrom').value,b=$('ruleTo').value,result=$('ruleResult');
+    result.replaceChildren();
+    if(a===b){result.append(el('p','서로 다른 두 파일을 선택하세요.','warn'));return}
+    const path=Object.hasOwn(D.paths[b],a)?D.paths[b][a]:null;
+    if(!path){
+        const incomplete=Object.values(D.nodes).some(n=>n.error);
+        result.append(el('p',incomplete?'확인된 경로가 없습니다. 일부 파일에 구문 오류가 있습니다.':'현재 입력에서 금지된 import 경로가 없습니다.','muted'));
+        return;
+    }
+    result.append(el('h3','규칙 위반 · '+path.join(' → '),'warn'));
+    for(let i=1;i<path.length;i++)showEdge(result,path[i-1],path[i]);
+};
+if(D.groups.length){
+    const panel=document.createElement('details');
+    panel.open=true;
+    panel.append(el('summary','순환 import 수정안 미리보기'));
+    panel.append(el('p','사용 참조가 없는 import를 가상으로 제거해 다시 분석합니다. 모듈 초기화나 외부 공개 API에 영향이 있는지 검토한 뒤 테스트하세요.','muted'));
+    for(const candidate of D.previews){
+        const item=el('div','','row');
+        item.append(el('h3',candidate.path+':'+candidate.line),
+            el('p','적용을 가정한 뒤 순환 그룹 '+candidate.remaining.length+'개'));
+        const diff=el('pre',candidate.diff,'diff');
+        item.append(diff);panel.append(item);
+    }
+    if(!D.previews.length)panel.append(el('p','이 범위에서 제안할 삭제 후보가 없습니다.','empty'));
+    $('issues').prepend(panel);
+}
+choose(selected);
+let lastWidth=$('canvas').clientWidth;
+new ResizeObserver(()=>{const w=$('canvas').clientWidth;if(Math.abs(w-lastWidth)>1){lastWidth=w;draw()}}).observe($('canvas'));
+</script></html>
