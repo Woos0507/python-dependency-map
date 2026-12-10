@@ -7,6 +7,13 @@ from pathlib import PurePosixPath
 import networkx as nx
 
 
+def _source_segment(lines, node):
+    segment = lines[node.lineno - 1:node.end_lineno]
+    segment[-1] = segment[-1][:node.end_col_offset]
+    segment[0] = segment[0][node.col_offset:]
+    return b"\n".join(segment).decode("utf-8")
+
+
 def analyze(files):
     graph = nx.DiGraph()
     lookup = {}
@@ -33,13 +40,14 @@ def analyze(files):
         package = module.split(".") if module else []
         if PurePosixPath(path).name != "__init__.py":
             package = package[:-1]
-        lines = source.splitlines()
+        # AST columns are UTF-8 byte offsets, including for non-UTF-8 source files.
+        lines = source.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8").split(b"\n")
         for node in sorted(ast.walk(tree), key=lambda n: getattr(n, "lineno", 0)):
             if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 info["symbols"].append((node.lineno, type(node).__name__, node.name))
             if not isinstance(node, (ast.Import, ast.ImportFrom)):
                 continue
-            statement = lines[node.lineno - 1].strip()
+            statement = _source_segment(lines, node)
             info["imports"].append((node.lineno, statement))
             if isinstance(node, ast.Import):
                 names = [a.name for a in node.names]

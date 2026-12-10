@@ -1,4 +1,3 @@
-import hashlib
 import json
 import re
 import subprocess
@@ -8,7 +7,10 @@ import unittest
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
+import networkx as nx
+
 from analyzer import analyze
+from graph_layout import automatic_positions
 from cycle_preview import cycle_previews
 from test_evidence import evidence
 
@@ -42,6 +44,13 @@ class Checks(unittest.TestCase):
         self.assertTrue(g.nodes["bad.py"]["error"])
         self.assertIn((2,"AsyncFunctionDef","go"),g.nodes["pkg/a.py"]["symbols"])
 
+    def test_import_evidence_preserves_multiline_statement(self):
+        source = '이름 = 1; from .version import (\r\n    build,\r\n    number,\r\n); import os\r\n'
+        graph, _ = analyze({"pkg/__init__.py": source.encode(), "pkg/version.py": b""})
+        statement = "from .version import (\n    build,\n    number,\n)"
+        self.assertEqual(graph["pkg/__init__.py"]["pkg/version.py"]["evidence"], [(1, statement)])
+        self.assertEqual(graph.nodes["pkg/__init__.py"]["imports"], [(1, statement), (4, "import os")])
+
     @unittest.skipUnless(sys.version_info[:2] == (3, 13), "CPython 3.13 기준표")
     def test_real_json_package(self):
         root = Path(json.__file__).parent
@@ -53,12 +62,19 @@ class Checks(unittest.TestCase):
         self.assertEqual(json.loads("[1]"), [1])
 
     def test_version_matched_test_evidence(self):
-        source = b"def run(): return 1\n"
-        report = json.dumps({"sample.py": {"sha256": hashlib.sha256(source).hexdigest(),
-                                          "lines": {"1": ["test_sample.test_run"]}}})
-        self.assertEqual(evidence({"sample.py": source}, report)["sample.py"]["lines"]["1"],
-                         ["test_sample.test_run"])
-        self.assertEqual(evidence({"sample.py": source + b"# changed"}, report), {})
+        source = (ROOT / "evacuation_sample/simulate.py").read_bytes()
+        report = (ROOT / "evacuation-coverage.json").read_bytes()
+        self.assertIn("test_waits_before_departure_and_while_turning",
+                      evidence({"simulate.py": source}, report)["simulate.py"]["lines"]["123"][0])
+        self.assertEqual(evidence({"simulate.py": source + b"# changed"}, report), {})
+
+    def test_dense_layout_is_spaced_and_repeatable(self):
+        graph = nx.DiGraph((i, j) for i in range(12) for j in range(12)
+                           if i != j and (i + j) % 3 == 0)
+        positions = automatic_positions(graph)
+        self.assertEqual(positions, automatic_positions(graph))
+        self.assertEqual(set(positions), set(graph))
+        self.assertEqual(len(set(positions.values())), len(graph))
 
     def test_cycle_preview_keeps_referenced_imports(self):
         files = {"a.py": b"from b import b\n\ndef a(): return b()\n",
@@ -76,8 +92,9 @@ class Checks(unittest.TestCase):
             html = app.get("iframe")[0].proto.srcdoc
             return json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', html).group(1))
 
-        self.assertEqual(app.radio[0].value, "파일 선택")
-        self.assertEqual(len(app.get("iframe")), 0)
+        demo = payload()
+        self.assertEqual(demo["initial"], "simulate.py")
+        self.assertEqual(len(demo["impact"]["simulate.py"]), 4)
         app.radio[0].set_value("순환 예제").run()
         self.assertEqual(payload()["groups"], [["report.py", "stats.py"]])
         self.assertEqual(len(payload()["witnesses"][0]), 2)

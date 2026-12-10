@@ -5,14 +5,15 @@ from pathlib import Path
 import networkx as nx
 from plotly.offline import get_plotlyjs
 
+from graph_layout import automatic_positions
+
 
 LOGO = Path(__file__).with_name("logo.svg").read_text(encoding="utf-8").strip()
 
 
 def workspace(graph, groups, title, initial=None, tests=None, previews=None, test_line=None):
     initial = initial if initial in graph else max(graph, key=graph.in_degree)
-    # Fixed order and seed keep files stationary when the selection changes.
-    positions = nx.spring_layout(graph, seed=17, iterations=100)
+    positions = automatic_positions(graph)
     paths = {n: {p: list(reversed(path)) for p, path in
                  nx.single_source_shortest_path(graph.reverse(copy=False), n).items() if p != n}
              for n in graph}
