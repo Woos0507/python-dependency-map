@@ -36,8 +36,10 @@ python3 -m venv .venv
 - NetworkX (BSD-3-Clause). 순환 그룹과 역방향 의존 관계를 계산한다. 재배포 시 저작권·조건·면책 고지를 유지하고 기여자 이름으로 보증하지 않는다.
 - Streamlit (Apache-2.0). 복수 파일 및 폴더 업로드와 파일 선택 화면을 제공한다. 사본 배포 시 라이선스와 관련 고지를 유지하고 수정 파일에는 변경 사실을 표시한다.
 - Plotly.py (MIT). 확대·이동 가능한 그래프를 표시한다. 사본 재배포 시 저작권과 허가문을 포함한다.
+- LibCST (MIT). 순환 예제에서 import 구문의 위치와 참조 여부를 분석해 수정안 후보를 찾는다. 사본 재배포 시 저작권과 허가문을 포함한다.
+- Coverage.py (Apache-2.0, 선택). `collect_tests.py`에서 테스트별 실행 줄을 수집한다. 앱 실행에는 필요하지 않으며, 사본 재배포 시 라이선스와 관련 NOTICE를 유지한다.
 
-이 패키지에는 팀 코드, 예제와 의존성 버전 목록을 담았다. 위 도구들은 수정 없이 설치해 사용한다. 각 프로젝트 공식 문서: https://docs.python.org/3/library/ast.html · https://networkx.org/ · https://github.com/streamlit/streamlit · https://github.com/plotly/plotly.py
+이 패키지에는 팀 코드, 예제와 의존성 버전 목록을 담았다. 위 도구들은 수정 없이 설치해 사용하며, 모두 허용형 라이선스다. 팀 코드는 MIT License로 배포한다(LICENSE 파일). 각 프로젝트 공식 문서: https://docs.python.org/3/library/ast.html · https://networkx.org/ · https://github.com/streamlit/streamlit · https://github.com/plotly/plotly.py · https://github.com/Instagram/LibCST · https://coverage.readthedocs.io/
 
 ## 추천 테스트
 
